@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data:;connect-src 'self' https://*.firebasedatabase.app https://*.firebaseio.com;base-uri 'none';form-action 'none'">
+<title>Lista de la compra / Menú</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#2f7d4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compra">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div class="logo">
+    <svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#e5432d" stroke="#fff" stroke-width="2"/><path d="M14 18h22l-3 14H17z" fill="#fff"/><circle cx="19" cy="36" r="2.4" fill="#fff"/><circle cx="31" cy="36" r="2.4" fill="#fff"/><path d="M24 17c0-5 3-8 7-8-1 4-3 7-7 8z" fill="#7cd38a"/><path d="M11 13h3l2 5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    <div><h1>Lista de la compra / Menú</h1><div class="sync" id="sync"></div></div>
+   </div>
+   <button class="gear" id="gear" data-k="set" aria-label="Ajustes"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h3M12 17h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15.5" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="17" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+   <nav class="tabs" id="nav">
+    <a href="#compra" data-r="compra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.5 11h11L21 8H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg>Compra</a>
+    <a href="#menus" data-r="menus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3.5"/><path d="M2 4v6M2 7h0M22 4v16"/></svg>Menús</a>
+    <a href="#recetas" data-r="recetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h6M9 12h4"/></svg>Recetas</a>
+    <a href="#que-cocino" data-r="que-cocino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>¿Qué cocino?</a>
+   </nav>
+  </div>
+  <div id="hdr"></div>
+ </div>
+</header>
+<div class="wrap"><section class="rules" id="rules" hidden><b>Falta el último paso de la sincronización</b><p>Copia las reglas y pégalas en Firebase: Realtime Database, pestaña Reglas, sustituyendo lo que haya. Luego pulsa Publicar.</p><button class="btn" data-k="copyRules">Copiar reglas</button><button class="btn ghost" data-k="retry">Ya las he publicado</button></section></div>
+<main class="wrap" id="main"></main>
+<dialog id="dSet"><div class="dset"><h2>Ajustes</h2>
+ <h3>Sincronización</h3><p class="note" id="dSync"></p><button class="btn ghost" data-k="refresh">Buscar novedades</button>
+ <p class="note">Los cambios de las listas llegan solos al otro móvil. Para cambiar recetas, menús o precios, pídeselo a Claude en el chat.</p>
+ <h3>Clave</h3><p class="note">Para activar el otro móvil, copia la clave y pégala allí en «Ya tengo una clave». Quien la tenga puede ver y cambiar las listas: no la pegues en el chat con Claude.</p>
+ <button class="btn ghost" data-k="copySec">Copiar clave para el otro móvil</button><button class="btn ghost" data-k="copyPub">Copiar código público</button><button class="btn ghost" data-k="copyRules">Copiar reglas de Firebase</button>
+ <p class="note" id="ver"></p><button class="btn" data-k="close">Cerrar</button></div></dialog>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
