@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const SEC=[
  {k:'carne',n:'Carne y pescado'},{k:'fruver',n:'Frutas y verduras'},{k:'legum',n:'Legumbres'},
  {k:'huevos',n:'Huevos y lácteos'},{k:'cereal',n:'Cereales y pan'},{k:'secos',n:'Frutos secos y semillas'},
