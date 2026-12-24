@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const SEC=[
  {k:'carne',n:'Carne y pescado'},{k:'fruver',n:'Frutas y verduras'},{k:'legum',n:'Legumbres'},
  {k:'huevos',n:'Huevos y lácteos'},{k:'cereal',n:'Cereales y pan'},{k:'secos',n:'Frutos secos y semillas'},
@@ -28,7 +28,7 @@ const I={
 const KIND={comida:'Comida',merienda:'Merienda',cena:'Cena',extra:'Para el finde'};
 let ui={city:'',sub:'lista',q:'',sec:'',rf:'',rk:'',rq:'',extra:'',off:{},ai:null,aiBusy:false,aiErr:''};
 ui.col={};
-try{const u=JSON.parse(localStorage.getItem('compra.ui')||'null');if(u){ui.city=u.city||ui.city;ui.sub=u.sub||ui.sub;ui.col=u.col||{}}}catch(e){}
+try{const u=JSON.parse(localStorage.getItem('compra.ui')||'null');if(u){ui.city=u.city||ui.city;ui.sub=u.sub==='tenemos'?'tenemos':'lista';ui.col=u.col||{}}}catch(e){}
 const isOpen=(k,def)=>k in ui.col?ui.col[k]:def;
 const secH=(k,open,ico,title,small,col)=>`<button class="sec tg ${open?'op':''}" style="--c:${col}" data-act="tg" data-id="${k}" aria-expanded="${open}"><span class="ico">${ico}</span>${title}<small>${small}</small><i class="chev"></i></button>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -249,11 +249,10 @@ function rowRec(e){
 function vShop(){
  const c=C(),nl=Object.keys(c.l).length,nt=tIds(c).length;
  let h=`<div class="sub" role="tablist">
-  <button class="red ${ui.sub==='lista'?'on':''}" data-act="sub" data-id="lista">Lista de la compra<b>${nl}</b></button>
-  <button class="grn ${ui.sub==='tenemos'?'on':''}" data-act="sub" data-id="tenemos">Tenemos en casa<b>${nt}</b></button>
-  <button class="blu ${ui.sub==='catalogo'?'on':''}" data-act="sub" data-id="catalogo">Añadir a la compra</button></div>`;
+  <button class="red ${ui.sub!=='tenemos'?'on':''}" data-act="sub" data-id="lista">Lista de la compra<b>${nl}</b></button>
+  <button class="grn ${ui.sub==='tenemos'?'on':''}" data-act="sub" data-id="tenemos">Tenemos en casa<b>${nt}</b></button></div>`;
  if(ui.sub==='tenemos')return h+vHave();
- if(ui.sub==='catalogo')return h+vCat();
+ if(ui.sub==='catalogo')return h+`<div class="cathead"><button class="btn ghost" data-act="sub" data-id="lista">${I.back}Volver a la lista</button></div>`+vCat();
  return h+vList();
 }
 function groupBy(ids){
@@ -265,7 +264,7 @@ function vList(){
  const c=C(),ids=Object.keys(c.l).filter(id=>F[id]);
  if(!ids.length)return `<div class="empty"><h3>Lista vacía en ${cityN()}</h3><p>Añade productos desde el catálogo o carga un menú o una receta con un toque.</p><div class="tools" style="justify-content:center"><button class="btn" data-act="sub" data-id="catalogo">${I.plus}Añadir productos</button><a class="btn ghost" href="#menus">Ver menús</a></div></div>`;
  const recs=[...new Set(ids.flatMap(id=>c.l[id].r||[]))].filter(x=>R[x]);
- let h='';
+ let h=`<button class="btn addbtn" data-act="sub" data-id="catalogo">${I.plus}Añadir productos</button>`;
  if(recs.length)h+=`<div class="filter sc" aria-label="Filtrar por receta"><button class="${ui.rf?'':'on'}" data-act="rf" data-id="">Todo</button>${recs.map(x=>`<button class="r ${ui.rf===x?'on':''}" style="--rc:${R[x].c}" data-act="rf" data-id="${x}">${esc(R[x].t)}</button>`).join('')}</div>`;
  h+=`<p class="note">Toca el círculo al echarlo al carro y pasa a «Tenemos en casa».</p>`;
  for(const[s,arr] of groupBy(ids)){
@@ -395,7 +394,7 @@ document.addEventListener('click',e=>{
  if(a==='undo'){if(undo){commit(undo);undo=null;render();document.getElementById('toast').innerHTML=''}return}
  if(a==='city'){ui.city=id;render();return}
  if(a==='tg'){const el=b;ui.col[id]=el.getAttribute('aria-expanded')!=='true';render();return}
- if(a==='sub'){ui.sub=id;render();return}
+ if(a==='sub'){ui.sub=id;ui.q='';render();if(id==='catalogo'||id==='lista')scrollTo(0,0);return}
  if(a==='sec'){ui.sec=id;render();return}
  if(a==='rf'){ui.rf=id;render();return}
  if(a==='rk'){ui.rk=id;render();return}

@@ -1,5 +1,5 @@
 /* Guarda la app en el móvil para que abra sin conexión. Los datos los guarda app.js. */
-const V='1.0.1',SHELL='compra-app-'+V,FONTS='compra-fuentes';
+const V='1.0.2',SHELL='compra-app-'+V,FONTS='compra-fuentes';
 const FILES=['./','app.js','styles.css','manifest.webmanifest','icon.svg','icons/icon-180.png','icons/icon-192.png'];
 const FCSS='https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap';
 async function fonts(){

@@ -219,3 +219,5 @@ dialog::backdrop{background:#0008}
 @media(max-width:600px){.toast{bottom:auto;top:calc(12px + env(safe-area-inset-top))}}
 /* iOS instalada: con poco contenido la zona visible se queda corta y la barra inferior flota. Un contenido algo más alto lo evita */
 @media(display-mode:standalone){html{min-height:calc(100% + env(safe-area-inset-top))}body{min-height:calc(100vh + env(safe-area-inset-top) + 1px)}}
+.addbtn{width:100%;margin:2px 0 6px}.cathead{display:flex;margin:0 0 8px}.cathead .btn{padding:9px 14px}
+.toast{width:max-content}.toast button{flex:none}
