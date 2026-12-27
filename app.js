@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='2.0.0';
+const VERSION='2.0.1';
 const SEC=[
  {k:'carne',n:'Carne y pescado',e:'🐟'},{k:'fruver',n:'Frutas y verduras',e:'🥦'},{k:'legum',n:'Legumbres',e:'🫘'},
  {k:'huevos',n:'Huevos y lácteos',e:'🥚'},{k:'cereal',n:'Cereales y pan',e:'🍞'},{k:'secos',n:'Frutos secos y semillas',e:'🥜'},
@@ -19,8 +19,7 @@ const EMO=[
 const s0=(p,w=1.9)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const I={check:s0('<path d="M6 12.5l4 4 8-9"/>',2.8),x:s0('<path d="M7 7l10 10M17 7L7 17"/>',2.4),plus:s0('<path d="M12 5v14M5 12h14"/>',2.2),
  cart:s0('<path d="M3 4.5h2.2l2.3 10.4h10.3l2-7.4H6"/><circle cx="9" cy="19" r="1.3"/><circle cx="16.6" cy="19" r="1.3"/>'),
- back:s0('<path d="M15 5l-7 7 7 7"/>',2.4),go:s0('<path d="M9.5 6l6 6-6 6"/>',2.2),dots:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>',
- down:s0('<path d="M7 10l5 5 5-5"/>',2.4)};
+ back:s0('<path d="M15 5l-7 7 7 7"/>',2.4),go:s0('<path d="M9.5 6l6 6-6 6"/>',2.2),dots:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></svg>',down:s0('<path d="M7 10l5 5 5-5"/>',2.4)};
 const KIND={comida:'Comida',merienda:'Merienda',cena:'Cena',extra:'Finde'};
 let ui={city:'',q:'',rf:'',rk:'',rq:'',extra:'',off:{},col:{},ho:false};
 try{const u=JSON.parse(localStorage.getItem('compra.ui')||'null');if(u){ui.city=u.city||ui.city;ui.col=u.col||{}}}catch(e){}
@@ -244,8 +243,9 @@ function route(){
  return{h:TAB[h]&&h!=='menu'&&h!=='receta'?h:'compra',v:TAB[h]&&h!=='menu'&&h!=='receta'?h:'compra',up:''};
 }
 const upName=u=>u.startsWith('menu-')?MENUS[+u.slice(5)].n:({compra:'Compra',casa:'En casa',menus:'Menús',recetas:'Recetas',anadir:'Añadir','que-cocino':'¿Qué cocino?'})[u]||'Atrás';
-const cityH=()=>`<label class="city"><span>${esc(cityN())}</span>${I.down}<select id="city" aria-label="Ciudad">${CITIES.map(x=>{const n=Object.keys(S.c[x.k].l).length;return `<option value="${x.k}"${x.k===ui.city?' selected':''}>${esc(x.n)}${n?` · ${n}`:''}</option>`}).join('')}</select></label>`;
-let shown='';
+const ORDER=['valencia','madrid','santander'],rank=c=>(ORDER.indexOf(c.k)+1)||9;
+const cityH=()=>[...CITIES].sort((a,b)=>rank(a)-rank(b)).map(x=>`<button class="${x.k===ui.city?'on':''}" aria-pressed="${x.k===ui.city}" data-act="city" data-id="${x.k}">${esc(x.n)}</button>`).join('');
+let shown='',drawn='';
 function render(){
  clearTimeout(animT);$('nav').hidden=$('bar').hidden=!pub;
  if(!pub){$('main').innerHTML=vWelcome();shown='';showSync();return}
@@ -256,9 +256,10 @@ function render(){
  const v=VIEW[r.v](r);
  $('nav').classList.toggle('noadd',r.v==='anadir');
  document.querySelectorAll('#nav a[data-r]').forEach(x=>{const on=TAB[r.v]===x.dataset.r;x.classList.toggle('on',on);on?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current')});
- $('lead').innerHTML=r.up?`<a class="back" href="#${esc(r.up)}">${I.back}<span>${esc(upName(r.up))}</span></a>`:cityH();
- $('ttl').textContent=v.t;
- $('trail').innerHTML=r.up?(r.v==='anadir'?'':cityH()):`<button class="rnd" data-act="more" aria-label="Más opciones">${I.dots}</button>`;
+ $('lead').innerHTML=r.up?`<a class="rnd" href="#${esc(r.up)}" aria-label="Volver a ${esc(upName(r.up))}">${I.back}</a>`:'';
+ $('trail').innerHTML=r.up?'':`<button class="rnd" data-act="more" aria-label="Más opciones">${I.dots}</button>`;
+ /* Solo se rehace al cambiar de ciudad, para no perder el foco ni la animación */
+ if(drawn!==ui.city){drawn=ui.city;const had=$('cities').contains(a);$('cities').innerHTML=cityH();if(had)$('cities').querySelector('.on').focus()}
  m.innerHTML=(v.t&&!v.own?`<div class="hd"><h1>${esc(v.t)}</h1>${v.s?`<p>${v.s}</p>`:''}</div>`:'')+v.h;
  if(shown!==r.h){m.classList.remove('in');void m.offsetWidth;m.classList.add('in')}
  shown=r.h;onScroll();drawSheet(true);
@@ -407,6 +408,7 @@ function doAct(a,id,b){
  const c=C(),d=$('sheet');
  if(a==='undo'){if(undo){commit(undo);undo=null;render();$('toast').innerHTML=''}return}
  if(a==='tg'){ui.col[id]=b.getAttribute('aria-expanded')!=='true';return render()}
+ if(a==='city'){if(id!==ui.city){ui.city=id;ui.rf='';ui.off={};render()}return}
  if(a==='rf'){ui.rf=id;d.close();render();return scrollTo(0,0)}
  if(a==='rk'){ui.rk=id;return render()}
  if(a==='hv'){ui.off[id]=!ui.off[id];return render()}
@@ -447,8 +449,7 @@ document.addEventListener('touchend',()=>swEnd(true));document.addEventListener(
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='q'||t.id==='rq'||t.id==='extra'){ui[t.id]=t.value;const r=route();if($('res'))$('res').innerHTML=RES[r.v](r)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&/^(q|rq|extra)$/.test(e.target.id))e.target.blur()});
 document.addEventListener('change',e=>{const t=e.target,v=t.value;
- if(t.id==='city'){t.blur();ui.city=v;ui.rf='';ui.off={};render()}
- else if(t.id==='addfijo'&&v){t.blur();const c=C();act(`${F[v].n}, siempre en casa`,()=>{if(!c.f.includes(v))c.f.push(v);delete c.t[v]})}
+ if(t.id==='addfijo'&&v){t.blur();const c=C();act(`${F[v].n}, siempre en casa`,()=>{if(!c.f.includes(v))c.f.push(v);delete c.t[v]})}
 });
 document.addEventListener('toggle',e=>{if(e.target.id==='hv')ui.ho=e.target.open},true);
 document.addEventListener('submit',e=>{
