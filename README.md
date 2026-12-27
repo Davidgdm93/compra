@@ -9,6 +9,14 @@ App web instalable que funciona sin conexión y sincroniza las listas entre dos 
 - La dirección de la base de datos viaja dentro del archivo cifrado. No escribirla en el repositorio.
 - Nunca subir recetas ni listas sin cifrar.
 
+## Actualizar los precios
+
+Se hace cada dos semanas. Cada alimento del artefacto lleva en `m` su ID de Mercadona; los que no lo tienen (pescado al peso o artículos retirados) se cambian a mano.
+
+1. Descargar la página del artefacto y ejecutar `node tools/precios.mjs pagina.html nueva.html`.
+2. Publicar `nueva.html` en el artefacto.
+3. Cifrarla aquí con `tools/preparar.mjs`, con `-` en lugar de las listas. No hace falta subir la versión: los móviles leen `data/datos.json` cada vez que se abre la app.
+
 ## Publicar una versión nueva de la app
 
 Subir el número en `VERSION` (`app.js`) y en `V` (`sw.js`): sin eso, los móviles siguen con la versión guardada.
