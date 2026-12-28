@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='2.1.0';
+const VERSION='2.2.0';
 const SEC=[
  {k:'carne',n:'Carne y pescado',e:'🐟'},{k:'fruver',n:'Frutas y verduras',e:'🥦'},{k:'legum',n:'Legumbres',e:'🫘'},
  {k:'huevos',n:'Huevos y lácteos',e:'🥚'},{k:'cereal',n:'Cereales y pan',e:'🍞'},{k:'secos',n:'Frutos secos y semillas',e:'🥜'},
@@ -23,6 +23,9 @@ const I={check:s0('<path d="M6 12.5l4 4 8-9"/>',2.8),x:s0('<path d="M7 7l10 10M1
 const KIND={comida:'Comida',merienda:'Merienda',cena:'Cena',extra:'Finde'};
 let ui={city:'',q:'',rf:'',rk:'',rq:'',extra:'',off:{},col:{},ho:false};
 try{const u=JSON.parse(localStorage.getItem('compra.ui')||'null');if(u){ui.city=u.city||ui.city;ui.col=u.col||{}}}catch(e){}
+/* El + del widget abre ?c=ciudad#anadir */
+const wCity=new URLSearchParams(location.search).get('c');
+if(wCity){ui.city=wCity;history.replaceState(null,'',location.pathname+location.hash)}
 const isOpen=(k,def)=>k in ui.col?ui.col[k]:def;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- utilidades y almacenamiento ---------- */
@@ -55,9 +58,7 @@ async function deriveSync(k){
 const recId=async key=>b64(new Uint8Array(await sub.sign('HMAC',K.mac,enc.encode(key)))).slice(0,27);
 async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await sub.encrypt({name:'AES-GCM',iv},K.aes,enc.encode(JSON.stringify(o)));return b64(iv)+'.'+b64(new Uint8Array(ct))}
 async function unseal(s){const[a,b]=s.split('.');return JSON.parse(dec.decode(await sub.decrypt({name:'AES-GCM',iv:unb64(a)},K.aes,unb64(b))))}
-const rulesText=()=>JSON.stringify({rules:{s:{[K.room]:{'.read':true,'.write':true,'$id':{'.validate':'newData.isString() && newData.val().length < 4000'}}},
- ...(pub.buzon?{b:{[pub.buzon.id]:{'.read':true,'.write':true,'$id':{'.validate':"newData.hasChildren(['c','p','t','v']) && newData.child('t').isNumber() && newData.child('v').isNumber()",c:CODE,p:CODE,t:{'.validate':true},v:{'.validate':true},'$otro':{'.validate':false}}}}}:{})}},null,2);
-const CODE={'.validate':'newData.isString() && newData.val().length < 20'};
+const rulesText=()=>JSON.stringify({rules:{s:{[K.room]:{'.read':true,'.write':true,'$id':{'.validate':'newData.isString() && newData.val().length < 4000'}}}}},null,2);
 
 /* ---------- registros: cada producto de cada lista es uno; gana el cambio más reciente ---------- */
 let recs=store.get('recs',{}),out=store.get('out',{}),FOODS=[],RECIPES=[],MENUS=[],CITIES=[],R={},F={},nota='';
@@ -112,45 +113,14 @@ function connect(){
  const es=net.es=new EventSource(roomUrl());net.last=Date.now();
  const onData=type=>e=>{if(net.es!==es)return;net.last=Date.now();let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m)return;
   const full=type==='put'&&m.path==='/',map=m.path==='/'?(m.data||{}):{[m.path.slice(1)]:m.data};
-  net.deny=false;net.ok=true;net.chain=net.chain.then(()=>mergeIn(map,full)).catch(()=>{});if(full)net.chain.then(collect);showSync()};
+  net.deny=false;net.ok=true;net.chain=net.chain.then(()=>mergeIn(map,full)).catch(()=>{});showSync()};
  es.addEventListener('put',onData('put'));es.addEventListener('patch',onData('patch'));
  es.addEventListener('keep-alive',()=>{net.last=Date.now()});
  es.addEventListener('cancel',()=>{net.deny=true;net.ok=false;es.close();showSync()});
  es.onerror=async()=>{if(net.es!==es)return;net.ok=false;showSync();if(es.readyState===2){net.es=null;
    try{const r=await fetch(roomUrl()+'?shallow=true');net.deny=r.status===401||r.status===403}catch(e){}showSync();clearTimeout(net.rt);net.rt=setTimeout(()=>{if(!net.es)connect()},net.deny?15000:8000)}};
 }
-setInterval(()=>{if(document.visibilityState==='visible'&&syncOn()&&navigator.onLine&&(!net.es||Date.now()-net.last>70000))connect();else if(document.visibilityState==='visible')collect()},20000);
-/* ---------- buzón del widget: cada toque deja {c:ciudad,p:producto,t:hora,v:1 añadir|0 quitar} con códigos en vez de nombres ---------- */
-const mail={deny:false,busy:false};
-const boxUrl=k=>pub.db.replace(/\/+$/,'')+'/b/'+pub.buzon.id+(k?'/'+k:'')+'.json';
-async function codes(){
- const k=await sub.importKey('raw',enc.encode(pub.buzon.sal),{name:'HMAC',hash:'SHA-256'},false,['sign']),o={};
- const add=async(s,v)=>{o[b64(new Uint8Array(await sub.sign('HMAC',k,enc.encode(s)))).slice(0,8)]=v};
- for(const c of CITIES)await add('ciudad:'+c.k,'c/'+c.k);for(const f of FOODS)await add(f.id,f.id);
- return o;
-}
-async function collect(){
- if(!syncOn()||!pub.buzon||!net.ok||mail.busy||!navigator.onLine)return;
- mail.busy=true;
- try{
-  const r=await fetch(boxUrl(),{cache:'no-store'}),was=mail.deny;mail.deny=r.status===401||r.status===403;if(was!==mail.deny)showSync();
-  if(!r.ok)throw 0;const m=await r.json();
-  if(m){
-   const code=await codes(),es=Object.values(m).filter(e=>e&&typeof e.t==='number').sort((a,b)=>a.t-b.t);let ch=false;
-   const put=(k,v,t)=>{recs[k]={v,t,b:'widget'};out[k]=1;ch=true};
-   for(const e of es){
-    const c=code[e.c],id=code[e.p],t=Math.min(e.t,Date.now());if(!c||!c.startsWith('c/')||!F[id])continue;
-    const kl=c+'/l/'+id,kt=c+'/t/'+id,l=recs[kl],h=recs[kt];
-    if(l&&l.t>=t)continue;/* después se cambió a mano: manda lo último */
-    if(e.v){if(l&&l.v!=null)continue;put(kl,{q:1},t);if(h&&h.v!=null&&h.t<t)put(kt,null,t)}
-    else if(l&&l.v!=null&&l.b==='widget')put(kl,null,t);/* solo deshace lo que puso el widget */
-   }
-   if(ch){saveRecs();S=derive();rebuildF();softRender();flush()}
-   const del={};for(const k in m)del[k]=null;await fetch(boxUrl()+'?print=silent',{method:'PATCH',body:J(del)});
-  }
- }catch(e){}
- mail.busy=false;
-}
+setInterval(()=>{if(document.visibilityState==='visible'&&syncOn()&&navigator.onLine&&(!net.es||Date.now()-net.last>70000))connect()},20000);
 /* El aviso de sincronización solo se ve si hay algo que contar; 'slow': solo si dura */
 function setNote(t,cl=''){const e=$('sync');if(e){e.textContent=t;if(e.className!=='sync '+cl)e.className='sync '+cl}}
 function showSync(){
@@ -161,14 +131,13 @@ function showSync(){
  else if(net.deny)setNote('Falta activar la sincronización');
  else if(net.ok)n?setNote('Enviando cambios…','slow'):setNote('Sincronizado','quiet');
  else setNote('Conectando…'+p,'slow');
- const b=$('rules');if(b)b.hidden=!(pub&&pub.db&&(net.deny||mail.deny));
- if($('rulesT'))$('rulesT').textContent=net.deny?'Falta el último paso de la sincronización':'Falta un paso para usar el widget';
+ const b=$('rules');if(b)b.hidden=!(pub&&pub.db&&net.deny);
  if($('dSync'))$('dSync').textContent=$('sync').textContent||'—';
 }
 
 /* ---------- catálogo publicado ---------- */
 let pub=null,box=store.get('box',null),key=store.get('key',null);
-const w={paste:false,anyway:false,msg:'',lock:'',loading:false,last:0,err:false};
+const w={paste:!!wCity,anyway:!!wCity,msg:'',lock:'',loading:false,last:0,err:false};
 const rebuildF=()=>{F={};for(const f of FOODS)F[f.id]=f;for(const f of S.x)F[f.id]=f};
 async function unlock(){
  const had=pub&&pub.db;pub=null;w.lock='';
@@ -195,7 +164,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(late)softRender()},6
 function vWelcome(){
  const err=w.msg?`<p class="kerr">${esc(w.msg)}</p>`:'',code=key?`<div class="code">${esc(pubCode(key))}</div><button class="btn" data-k="copyPub">Copiar código público</button>`:'';
  if(!key&&!standalone&&!w.anyway)return `<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Instala la app</h2><ol><li>Abre esta página en Safari y pulsa el botón de compartir.</li><li>Elige «Añadir a pantalla de inicio».</li><li>Ábrela desde su icono y activa allí tu clave.</li></ol><button class="btn ghost" data-k="anyway">Seguir en el navegador</button></section>`;
- if(!key)return w.paste?`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Pega la clave</h2><p>La que se copia en Ajustes desde el otro móvil.</p><textarea id="secIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave"></textarea>${err}<button class="btn" data-k="use">Activar</button><button class="btn ghost" data-k="back">Volver</button></section>`
+ if(!key)return w.paste?`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Pega la clave</h2><p>${wCity?'Solo la primera vez. Abre la app Compra, entra en Ajustes, pulsa «Copiar clave» y pégala aquí.':'La que se copia en Ajustes desde el otro móvil.'}</p><textarea id="secIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave"></textarea>${err}<button class="btn" data-k="use">Activar</button><button class="btn ghost" data-k="back">Volver</button></section>`
   :`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Activa tu lista</h2><p>Las listas y las recetas están cifradas. Solo se abren con vuestra clave, que se guarda en este móvil.</p>${err}<button class="btn" data-k="new">Crear clave nueva</button><button class="btn ghost" data-k="paste">Ya tengo una clave</button></section>`;
  return w.lock==='bad'?`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Esta clave no abre la lista</h2><p>Se publicó con otra clave. Usa la buena o pásale este código a Claude para volver a publicarla.</p>${code}<button class="btn ghost" data-k="reset">Usar otra clave</button></section>`
   :`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Un último paso</h2><p>Pásale este código a Claude en el chat para que publique vuestras recetas y listas. No es secreto: sirve para cerrarlas, no para abrirlas.</p>${code}<button class="btn ghost" data-k="look">${w.loading?'Buscando…':'Ya está, buscar mis datos'}</button></section>`;
@@ -210,7 +179,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-k]')
  else if(a==='use'){const v=$('secIn').value;try{await setKey(await readSecret(v))}catch(x){w.msg=v.includes(PUBP)?'Ese es el código público. Necesitas la clave.':'Esa clave no es válida. Cópiala entera.';render()}}
  else if(a==='reset'){store.del('key');key=null;K=null;await unlock();render()}
  else if(a==='copyPub')copy(pubCode(key),b);else if(a==='copySec')copy(secCode(key),b);else if(a==='copyRules')copy(rulesText(),b);
- else if(a==='retry'){net.deny=mail.deny=false;connect()}
+ else if(a==='retry'){net.deny=false;connect()}
  else if(a==='look'||a==='refresh')refresh(true).then(()=>{if(pub&&a==='refresh'){connect();toast(w.err||!navigator.onLine?'Sin conexión: ves lo último guardado':'Tienes lo último')}})
  else if(a==='set'){if(!pub)return;$('sheet').close();$('ver').textContent='Versión '+VERSION;$('dNota').textContent=nota;showSync();$('dSet').showModal()}
  else if(a==='close')$('dSet').close();
@@ -507,7 +476,7 @@ function splash(){
   im.onload=()=>{x.fillStyle=matchMedia('(prefers-color-scheme:dark)').matches?'#000':'#fff';x.fillRect(0,0,W,H);const s=W*.3,l=(W-s)/2,t=H*.38;x.save();x.beginPath();x.roundRect(l,t,s,s,s*.225);x.clip();x.drawImage(im,l,t,s,s);x.restore();const k=document.createElement('link');k.rel='apple-touch-startup-image';k.href=c.toDataURL('image/png');document.head.append(k)};
   im.src='icons/icon-512.png'}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(syncOn()&&(!net.es||Date.now()-net.last>35000))connect();else{flush();collect()}refresh();if(pub)softRender()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(syncOn()&&(!net.es||Date.now()-net.last>35000))connect();else flush();refresh();if(pub)softRender()});
 addEventListener('online',()=>{connect();refresh(true)});addEventListener('offline',()=>{net.ok=false;showSync()});
 (async()=>{
  try{await unlock()}catch(e){}
