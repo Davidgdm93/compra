@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const VERSION='2.2.0';
+const VERSION='2.1.1';
 const SEC=[
  {k:'carne',n:'Carne y pescado',e:'🐟'},{k:'fruver',n:'Frutas y verduras',e:'🥦'},{k:'legum',n:'Legumbres',e:'🫘'},
  {k:'huevos',n:'Huevos y lácteos',e:'🥚'},{k:'cereal',n:'Cereales y pan',e:'🍞'},{k:'secos',n:'Frutos secos y semillas',e:'🥜'},
@@ -23,9 +23,6 @@ const I={check:s0('<path d="M6 12.5l4 4 8-9"/>',2.8),x:s0('<path d="M7 7l10 10M1
 const KIND={comida:'Comida',merienda:'Merienda',cena:'Cena',extra:'Finde'};
 let ui={city:'',q:'',rf:'',rk:'',rq:'',extra:'',off:{},col:{},ho:false};
 try{const u=JSON.parse(localStorage.getItem('compra.ui')||'null');if(u){ui.city=u.city||ui.city;ui.col=u.col||{}}}catch(e){}
-/* El + del widget abre ?c=ciudad#anadir */
-const wCity=new URLSearchParams(location.search).get('c');
-if(wCity){ui.city=wCity;history.replaceState(null,'',location.pathname+location.hash)}
 const isOpen=(k,def)=>k in ui.col?ui.col[k]:def;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ---------- utilidades y almacenamiento ---------- */
@@ -137,7 +134,7 @@ function showSync(){
 
 /* ---------- catálogo publicado ---------- */
 let pub=null,box=store.get('box',null),key=store.get('key',null);
-const w={paste:!!wCity,anyway:!!wCity,msg:'',lock:'',loading:false,last:0,err:false};
+const w={paste:false,anyway:false,msg:'',lock:'',loading:false,last:0,err:false};
 const rebuildF=()=>{F={};for(const f of FOODS)F[f.id]=f;for(const f of S.x)F[f.id]=f};
 async function unlock(){
  const had=pub&&pub.db;pub=null;w.lock='';
@@ -164,7 +161,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(late)softRender()},6
 function vWelcome(){
  const err=w.msg?`<p class="kerr">${esc(w.msg)}</p>`:'',code=key?`<div class="code">${esc(pubCode(key))}</div><button class="btn" data-k="copyPub">Copiar código público</button>`:'';
  if(!key&&!standalone&&!w.anyway)return `<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Instala la app</h2><ol><li>Abre esta página en Safari y pulsa el botón de compartir.</li><li>Elige «Añadir a pantalla de inicio».</li><li>Ábrela desde su icono y activa allí tu clave.</li></ol><button class="btn ghost" data-k="anyway">Seguir en el navegador</button></section>`;
- if(!key)return w.paste?`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Pega la clave</h2><p>${wCity?'Solo la primera vez. Abre la app Compra, entra en Ajustes, pulsa «Copiar clave» y pégala aquí.':'La que se copia en Ajustes desde el otro móvil.'}</p><textarea id="secIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave"></textarea>${err}<button class="btn" data-k="use">Activar</button><button class="btn ghost" data-k="back">Volver</button></section>`
+ if(!key)return w.paste?`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Pega la clave</h2><p>La que se copia en Ajustes desde el otro móvil.</p><textarea id="secIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave"></textarea>${err}<button class="btn" data-k="use">Activar</button><button class="btn ghost" data-k="back">Volver</button></section>`
   :`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Activa tu lista</h2><p>Las listas y las recetas están cifradas. Solo se abren con vuestra clave, que se guarda en este móvil.</p>${err}<button class="btn" data-k="new">Crear clave nueva</button><button class="btn ghost" data-k="paste">Ya tengo una clave</button></section>`;
  return w.lock==='bad'?`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Esta clave no abre la lista</h2><p>Se publicó con otra clave. Usa la buena o pásale este código a Claude para volver a publicarla.</p>${code}<button class="btn ghost" data-k="reset">Usar otra clave</button></section>`
   :`<section class="wel"><img src="icons/icon-192.png" alt="" width="84" height="84"><h2>Un último paso</h2><p>Pásale este código a Claude en el chat para que publique vuestras recetas y listas. No es secreto: sirve para cerrarlas, no para abrirlas.</p>${code}<button class="btn ghost" data-k="look">${w.loading?'Buscando…':'Ya está, buscar mis datos'}</button></section>`;
